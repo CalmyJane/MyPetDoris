@@ -58,8 +58,8 @@ const SCHEMA = [
   { key: 'delay', label: 'Delay after wave / tap', type: 'range', min: 0, max: 2, step: 0.1, fmt: (v) => `${(+v).toFixed(1)} s` },
   { key: 'view', label: 'Orientation', type: 'seg', options: [['spectator', "Spectator's view"], ['performer', "Performer's view"]],
     note: (s) => s.view === 'spectator'
-      ? 'The phone is turned round to face the spectator: the palm guide is upside down for you (their fingers point at you), and creature sides (Left / Top…) are as the spectator sees them.'
-      : 'Palm guide and creature sides as you, the photographer, see the screen.' },
+      ? 'Palm guide with the fingers toward the top of the screen, and creature sides (Left / Top…) as the spectator sees them.'
+      : 'Palm guide turned round (fingers toward the bottom), creature sides as you, the photographer, see the screen.' },
   { key: 'side', label: 'Creature enters from', type: 'seg', options: [['random', 'Any'], ['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']], show: usesCreature },
   { key: 'size', label: 'Creature size', type: 'range', min: 0.5, max: 1.6, step: 0.05, fmt: pct, show: usesCreature },
   { key: 'speed', label: 'Creature speed', type: 'range', min: 0.4, max: 2, step: 0.05, fmt: pct, show: usesCreature },
@@ -462,8 +462,8 @@ function drawGuide() {
   }
 
   // palm: wider than the screen at the sides, finger bases ~22% down, heel ~86%.
-  // Spectator's view: turned 180 degrees (their fingers toward the photographer).
-  const flip = settings.view !== 'performer';
+  // Spectator's view: fingers toward the top of the screen; Performer's view turns it 180 degrees.
+  const flip = settings.view === 'performer';
   ctx.save();
   if (flip) { ctx.translate(W, H); ctx.rotate(Math.PI); }
   const top = H * 0.22, heel = H * 0.86;

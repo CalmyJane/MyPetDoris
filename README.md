@@ -13,9 +13,9 @@ faint gear icon at the bottom right.
 1. **Scan** – rear camera opens with a live hand-tracking skeleton (pure show).
    Line the spectator's palm up with the dashed **framing guide** and press the
    shutter. By default the guide is drawn from the spectator's side (*Orientation:
-   Spectator's view*): their fingers point toward you, finger bases near the
-   bottom of the screen, heel of the hand near the top, palm a little wider than
-   the screen. Creature entry sides (Left / Top…) are then also as the spectator
+   Spectator's view*): finger bases near the top of the screen, heel of the
+   hand near the bottom, palm a little wider than the screen (*Performer's view*
+   turns it round). Creature entry sides (Left / Top…) are then also as the spectator
    sees the screen.
    The rear camera is always used; the light button (bottom right) toggles the
    torch and starts off each time. The guide also shows, in amber, where the
