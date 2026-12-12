@@ -1,6 +1,6 @@
 # Doris
 
-A magic-prank app in the spirit of the old "My Pet Boris": photograph a spectator's
+A magic-prank app: photograph a spectator's
 palm, lay the phone on their hand, wave — and a cockroach (or spider, or earthworm)
 scuttles across their palm on screen. Wave again and it doesn't come back... because
 it's now a plastic one sitting on the back of their hand.
