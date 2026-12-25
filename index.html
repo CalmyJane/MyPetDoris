@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#06080b">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,6 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -20,7 +21,12 @@
   <section id="menu" class="screen active">
     <canvas id="menu-bg"></canvas>
     <header class="brand">
-      <div class="wordmark">doris</div>
+      <svg class="cj-logo" viewBox="0 0 854 720" role="img" aria-label="Calmy Jane">
+        <path fill="#fff" d="M0 0h854v720H0z"/>
+        <path fill="#000" d="M204 186h106v106H204zM560 186h106v106H560zM104 366h102v76h543v102H104z"/>
+      </svg>
+      <div class="cj-name">CALMY JANE</div>
+      <h1 class="wordmark">Doris</h1>
       <div class="tag">palm scanner</div>
     </header>
     <button id="btn-scan" class="scan-btn" aria-label="Scan">
@@ -46,14 +52,11 @@
       <button id="btn-cam-back" class="icon-btn" aria-label="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <div id="cam-status" class="cam-status">INITIALIZING</div>
+      <div id="cam-status" class="cam-status" role="status" hidden></div>
       <span class="icon-btn spacer"></span>
     </div>
     <div class="cam-bottom">
-      <label class="icon-btn" aria-label="Choose photo">
-        <input id="file-input" type="file" accept="image/*" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>
-      </label>
+      <span class="icon-btn spacer"></span>
       <button id="btn-shutter" class="shutter" aria-label="Capture"><span></span></button>
       <button id="btn-torch" class="icon-btn" aria-label="Light">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l-1 5H9zM9 7h6v3l-1.5 2v10h-3V12L9 10z"/><path class="beam" d="M12 15v2"/></svg>

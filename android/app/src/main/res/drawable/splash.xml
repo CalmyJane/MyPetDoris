@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calmy Jane logo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="142dp" android:height="120dp" android:viewportWidth="854" android:viewportHeight="720">
+    <path android:fillColor="#FFFFFF" android:pathData="M0,0h854v720H0z" />
+    <path android:fillColor="#000000" android:pathData="M204,186h106v106H204zM560,186h106v106H560zM104,366h102v76h543v102H104z" />
+</vector>

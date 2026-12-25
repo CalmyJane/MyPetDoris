@@ -105,11 +105,6 @@ export class Hud {
       ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, 0.6); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, r * 0.82, Math.PI, Math.PI + 0.6); ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = `rgba(94,232,255,${0.45 + 0.35 * Math.sin(t * 4)})`;
-      ctx.font = '500 11px ui-monospace, Menlo, Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('ALIGN PALM', cx, cy + r + 28);
-      ctx.textAlign = 'left';
       return;
     }
 
@@ -174,16 +169,6 @@ export class Hud {
     for (const [x, y, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
       ctx.beginPath(); ctx.moveTo(x, y + dy * cl); ctx.lineTo(x, y); ctx.lineTo(x + dx * cl, y); ctx.stroke();
     }
-
-    // readouts
-    ctx.font = '500 10px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillStyle = `rgba(${col},0.95)`;
-    const side = (h.label || '').toUpperCase().startsWith('L') ? 'L' : 'R';
-    ctx.fillText(`HAND ${side}  ${(h.score || 0.97).toFixed(2)}`, x0, y0 - 18);
-    ctx.fillStyle = `rgba(${col},0.6)`;
-    ctx.fillText(`LMK 21 · ${lock ? 'LOCKED' : 'TRACKING'}`, x0, y0 - 6);
-    const wx = p[0][0], wy = p[0][1];
-    ctx.fillText(`${wx.toFixed(0).padStart(4, '0')},${wy.toFixed(0).padStart(4, '0')}`, x1 - 64, y1 + 14);
   }
 }
 

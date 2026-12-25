@@ -58,8 +58,8 @@ const SCHEMA = [
   { key: 'delay', label: 'Delay after wave / tap', type: 'range', min: 0, max: 2, step: 0.1, fmt: (v) => `${(+v).toFixed(1)} s` },
   { key: 'view', label: 'Orientation', type: 'seg', options: [['spectator', "Spectator's view"], ['performer', "Performer's view"]],
     note: (s) => s.view === 'spectator'
-      ? 'Palm guide with the fingers toward the top of the screen, and creature sides (Left / Top…) as the spectator sees them.'
-      : 'Palm guide turned round (fingers toward the bottom), creature sides as you, the photographer, see the screen.' },
+      ? 'Palm guide with the fingers toward the bottom of the screen, and creature sides (Left / Top…) as the spectator sees them.'
+      : 'Palm guide turned round (fingers toward the top), creature sides as you, the photographer, see the screen.' },
   { key: 'side', label: 'Creature enters from', type: 'seg', options: [['random', 'Any'], ['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']], show: usesCreature },
   { key: 'size', label: 'Creature size', type: 'range', min: 0.5, max: 1.6, step: 0.05, fmt: pct, show: usesCreature },
   { key: 'speed', label: 'Creature speed', type: 'range', min: 0.4, max: 2, step: 0.05, fmt: pct, show: usesCreature },
@@ -325,34 +325,49 @@ async function keepAwake(on) {
 }
 
 // ---------------------------------------------------------------------------
-// Menu background: slow drifting point field, quietly "techy"
+// Menu background: outlined Calmy Jane smileys drifting about, as on calmyjane.com
 // ---------------------------------------------------------------------------
 
 function menuBackground() {
   const cv = $('#menu-bg'), ctx = cv.getContext('2d');
-  const dots = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.01, vy: (Math.random() - 0.5) * 0.01 }));
+  const TAU = Math.PI * 2;
+  const items = Array.from({ length: 16 }, () => {
+    const d = 0.08 + Math.random() * 0.5;
+    return { x: Math.random(), y: Math.random(), s: 22 + d * d * 300, r: (Math.random() - 0.5) * 0.8, d, ph: Math.random() * TAU, dir: Math.random() * TAU, line: Math.random() < 0.35 ? 12 : 28 };
+  });
+  // same geometry as the logo, 854 x 720
+  const smiley = (size, open, line) => {
+    const k = size / 854;
+    ctx.scale(k, k); ctx.translate(-427, -360);
+    ctx.lineWidth = line;
+    ctx.strokeRect(line / 2, line / 2, 854 - line, 720 - line);
+    ctx.fillRect(204, 239 - 53 * open, 106, 106 * open);
+    ctx.fillRect(560, 186, 106, 106);
+    ctx.beginPath();
+    for (const [x, y] of [[104, 366], [206, 366], [206, 442], [749, 442], [749, 544], [104, 544]]) ctx.lineTo(x, y);
+    ctx.fill();
+  };
   let last = performance.now();
   const loop = (now) => {
     requestAnimationFrame(loop);
     if (!$('#menu').classList.contains('active')) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, m = 80;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    for (const d of dots) {
-      d.x = (d.x + d.vx * dt + 1) % 1; d.y = (d.y + d.vy * dt + 1) % 1;
-    }
-    ctx.lineWidth = 0.6;
-    for (let i = 0; i < dots.length; i++) {
-      const a = dots[i];
-      for (let j = i + 1; j < dots.length; j++) {
-        const b = dots[j];
-        const dx = (a.x - b.x) * W, dy = (a.y - b.y) * H, d = Math.hypot(dx, dy);
-        if (d < 110) { ctx.strokeStyle = `rgba(94,232,255,${0.18 * (1 - d / 110)})`; ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke(); }
-      }
-      ctx.fillStyle = 'rgba(94,232,255,0.5)';
-      ctx.fillRect(a.x * W - 1, a.y * H - 1, 2, 2);
+    ctx.strokeStyle = ctx.fillStyle = '#fff';
+    for (const it of items) {
+      const v = 6 + 22 * it.d;
+      it.x = (it.x + Math.cos(it.dir) * v * dt / (W + 2 * m) + 1) % 1;
+      it.y = (it.y + Math.sin(it.dir) * v * dt / (H + 2 * m) + 1) % 1;
+      const wink = Math.min(1, Math.abs(((t * 0.13 + it.ph) % 1) - 0.5) * 24);
+      ctx.save();
+      ctx.globalAlpha = 0.12 + it.d * 0.3;
+      ctx.translate(it.x * (W + 2 * m) - m, it.y * (H + 2 * m) - m);
+      ctx.rotate(it.r + Math.sin(t * 0.3 + it.ph) * 0.1);
+      smiley(it.s, wink, it.line);
+      ctx.restore();
     }
   };
   requestAnimationFrame(loop);
@@ -363,18 +378,31 @@ function menuBackground() {
 // ---------------------------------------------------------------------------
 
 const cam = {
-  stream: null, facing: 'environment', raf: 0, hands: [], lastVideoTime: -1, dz: 1, torch: false,
+  stream: null, facing: 'environment', raf: 0, hands: [], lastVideoTime: -1, dz: 1,
+  torch: true, light: false, noLight: false, // wanted on / this lens has one / no lens has one
   landmarker: null, hud: null,
 };
 
+const camOpen = () => $('#camera').classList.contains('active');
+
+// The camera screen carries no text. This line only appears when something went wrong.
+let noteTimer = 0;
+function camNote(text, ms = 2200) {
+  const el = $('#cam-status');
+  clearTimeout(noteTimer);
+  el.textContent = text;
+  el.hidden = !text;
+  if (text && ms !== Infinity) noteTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+
 async function openCamera({ mode = 'scan' } = {}) {
   cam.mode = mode;
+  cam.torch = true;
+  $('#btn-torch').classList.remove('on');
   showScreen('camera');
   goFullscreen(); // usually already full screen from the menu tap; no-op then
   keepAwake(true);
-  const status = $('#cam-status');
-  status.textContent = 'INITIALIZING';
-  status.classList.remove('locked');
+  camNote('');
   if (!cam.hud) cam.hud = new Hud($('#hud'));
   cam.hud.resize();
   drawGuide();
@@ -386,11 +414,13 @@ async function openCamera({ mode = 'scan' } = {}) {
     // Get any front-camera permission prompt out of the way now, while a prompt
     // looks natural, instead of on the photo screen when wave detection starts.
     if (mode === 'scan' && settings.steps.some((st) => st.on === 'wave')) await warmFrontCamera();
+    if (!camOpen()) return; // left again while the permission prompt was up
     await startStream();
   } catch (e) {
     console.warn(e);
-    status.textContent = 'NO CAMERA';
+    camNote('No camera access', Infinity);
   }
+  if (!camOpen()) return;
   cancelAnimationFrame(cam.raf);
   let last = performance.now();
   const loop = (now) => {
@@ -410,11 +440,6 @@ async function openCamera({ mode = 'scan' } = {}) {
     cam.hud.draw(now / 1000, settings.hud);
     if (cam.stream) {
       const locked = cam.hud.seen > 0.7;
-      status.textContent = cam.note && now < cam.noteUntil ? cam.note
-        : !cam.landmarker ? 'LOADING MODEL'
-        : cam.mode === 'finger' ? (locked ? 'FINGER LOCKED' : hands.length ? 'TRACKING' : 'FINGER IN OUTLINE')
-        : locked ? 'PALM LOCKED' : hands.length ? 'TRACKING' : 'SCANNING';
-      status.classList.toggle('locked', locked);
       $('#btn-shutter').classList.toggle('locked', locked);
     }
   };
@@ -436,11 +461,6 @@ function drawGuide() {
   ctx.setLineDash([7, 6]);
   ctx.lineJoin = ctx.lineCap = 'round';
   const glow = (color) => { ctx.strokeStyle = color; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4; };
-  const label = (t, x, y, align = 'center') => {
-    ctx.save(); ctx.setLineDash([]); ctx.shadowBlur = 4; ctx.shadowColor = 'rgba(0,0,0,0.8)';
-    ctx.font = '600 10px ui-monospace, Menlo, monospace'; ctx.fillStyle = 'rgba(94,232,255,0.85)';
-    ctx.textAlign = align; ctx.fillText(t, x, y); ctx.restore();
-  };
   // a finger: capsule with its tip at T, pointing along unit d, width w, reaching back `len`
   const finger = (T, d, w, len) => {
     const n = [-d[1], d[0]], r = w / 2, a = Math.atan2(d[1], d[0]);
@@ -457,13 +477,13 @@ function drawGuide() {
     const w = W * 0.2;
     glow('rgba(94,232,255,0.75)');
     finger([W / 2, H * 0.24], [0, -1], w, H);
-    label('INDEX FINGER · PALM SIDE', W / 2, H * 0.24 - 16);
     return;
   }
 
   // palm: wider than the screen at the sides, finger bases ~22% down, heel ~86%.
-  // Spectator's view: fingers toward the top of the screen; Performer's view turns it 180 degrees.
-  const flip = settings.view === 'performer';
+  // Drawn with the fingers up. The spectator stands opposite and holds the hand out, so by default
+  // (Spectator's view) it is turned 180 degrees: fingers at the bottom of the screen, wrist at the top.
+  const flip = settings.view !== 'performer';
   ctx.save();
   if (flip) { ctx.translate(W, H); ctx.rotate(Math.PI); }
   const top = H * 0.22, heel = H * 0.86;
@@ -500,11 +520,6 @@ function drawGuide() {
   ctx.quadraticCurveTo(W / 2, heel + H * 0.02, R - W * 0.12, heel - H * 0.02);
   ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
   ctx.restore();
-  // labels stay upright for the photographer
-  const lab = (t, y, dy) => label(t, W / 2, flip ? H - y + dy : y);
-  if (flip) label('FINGERS', W * 0.2, H - top - 34); else lab('FINGERS', top - 8, 0);
-  lab('PALM', H * 0.55, 0);
-  lab('WRIST', heel + H * 0.06, 0);
 }
 
 let frontWarmed = false;
@@ -522,73 +537,131 @@ async function warmFrontCamera() {
   } catch (e) { console.warn('front camera not granted; wave falls back to double-tap', e); }
 }
 
-async function startStream() {
-  stopStream();
-  const v = $('#cam-video');
-  cam.stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: cam.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-    audio: false,
-  });
-  v.srcObject = cam.stream;
-  cam.torch = false;
-  await v.play().catch(() => {});
-  await applyZoom();
-  setupTorch();
+// The light belongs to one of the back lenses, and "the back camera" the browser picks
+// isn't always that one. So: open a back camera, ask whether it has a light, and if not
+// go through the other back lenses. The lens that has one is remembered.
+const LENS_KEY = 'doris.lens';
+const readLens = () => { try { return localStorage.getItem(LENS_KEY); } catch { return null; } };
+const writeLens = (id) => { try { id ? localStorage.setItem(LENS_KEY, id) : localStorage.removeItem(LENS_KEY); } catch {} };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const openLens = (pick) => navigator.mediaDevices.getUserMedia({
+  video: { ...pick, width: { ideal: 1920 }, height: { ideal: 1080 } },
+  audio: false,
+});
+
+// Phones report the light (and zoom) only once the camera is really running.
+async function hasLight(track, ms = 900) {
+  const end = performance.now() + ms;
+  do {
+    if (track.readyState !== 'live') return false;
+    if (track.getCapabilities?.().torch) return true;
+    await wait(80);
+  } while (performance.now() < end);
+  return false;
 }
 
-// Zoom: use the camera's optical/hardware zoom where the browser exposes it,
-// make up the rest with a centered digital crop (applied identically to the
-// live view, the hand-tracking overlay and the captured photo).
-async function applyZoom() {
-  const want = cam.facing === 'user' ? 1 : settings.zoom;
-  const track = cam.stream?.getVideoTracks()[0];
-  let hw = 1;
-  try {
-    const caps = track?.getCapabilities?.() || {};
-    if (caps.zoom) {
-      hw = Math.max(caps.zoom.min, Math.min(caps.zoom.max, want));
-      await track.applyConstraints({ advanced: [{ zoom: hw }] });
-      hw = track.getSettings().zoom || hw;
-    }
-  } catch { hw = 1; }
-  cam.dz = Math.max(1, want / hw);
+let camRun = 0; // goes up whenever the camera is started or stopped; an older start then gives up
+async function startStream() {
+  stopStream();
+  const run = camRun;
+  // true: this start is still wanted. Otherwise the new stream is closed again.
+  const keep = (stream) => {
+    if (run === camRun) { cam.stream = stream; return true; }
+    stream.getTracks().forEach((t) => t.stop());
+    return false;
+  };
   const v = $('#cam-video');
-  v.style.transform = `scale(${cam.facing === 'user' ? -cam.dz : cam.dz}, ${cam.dz})`;
+  const back = { facingMode: { ideal: cam.facing } };
+  const saved = readLens();
+  let stream = null;
+  if (saved) stream = await openLens({ deviceId: { exact: saved } }).catch(() => { writeLens(null); return null; });
+  if (!stream) stream = await openLens(back);
+  if (!keep(stream)) return;
+  v.srcObject = stream;
+  await v.play().catch(() => {});
+
+  cam.light = false;
+  await applyCamera(); // zoom right away, the light follows as soon as it is known
+  let light = await hasLight(stream.getVideoTracks()[0]);
+  if (run !== camRun) return;
+  if (!light && !cam.noLight) {
+    const first = stream.getVideoTracks()[0].getSettings?.().deviceId;
+    const all = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    if (run !== camRun) return;
+    const others = all.filter((d) => d.kind === 'videoinput' && d.deviceId && d.deviceId !== first && /back|rear|environment|rück/i.test(d.label));
+    for (const d of others) {
+      cam.stream.getTracks().forEach((t) => t.stop()); // phones run one back lens at a time
+      const next = await openLens({ deviceId: { exact: d.deviceId } }).catch(() => null);
+      if (!next) { if (run !== camRun) return; continue; }
+      if (!keep(next)) return;
+      v.srcObject = next;
+      await v.play().catch(() => {});
+      light = await hasLight(next.getVideoTracks()[0]);
+      if (run !== camRun) return;
+      if (light) break;
+    }
+    if (!light && others.length) {
+      cam.stream.getTracks().forEach((t) => t.stop());
+      const again = await openLens(back);
+      if (!keep(again)) return;
+      v.srcObject = again;
+      await v.play().catch(() => {});
+    }
+    cam.noLight = !light; // don't search again until the app is reopened
+  }
+  if (light) writeLens(cam.stream.getVideoTracks()[0].getSettings?.().deviceId);
+  cam.light = light;
+  await applyCamera();
+}
+
+// Zoom and light go to the camera together: a new set of constraints replaces the old one,
+// so setting only the zoom would switch the light off again, and the other way round.
+// Zoom uses the camera's own zoom where the browser exposes it; the rest is a centered
+// digital crop (applied identically to the live view, the hand-tracking overlay and the photo).
+async function applyCamera() {
+  const track = cam.stream?.getVideoTracks()[0];
+  if (!track) return;
+  const want = settings.zoom;
+  const caps = track.getCapabilities?.() || {};
+  const set = {};
+  let hw = 1;
+  if (caps.zoom) set.zoom = hw = Math.max(caps.zoom.min, Math.min(caps.zoom.max, want));
+  if (cam.light) set.torch = cam.torch;
+  let ok = true;
+  if (Object.keys(set).length) {
+    try { await track.applyConstraints({ advanced: [set] }); }
+    catch (e) {
+      console.warn('camera settings', e);
+      ok = false;
+      if (set.zoom) hw = track.getSettings?.().zoom || 1;
+      // the light matters more than the zoom: try it alone, zoom is then done by cropping
+      if (cam.light) await track.applyConstraints({ advanced: [{ torch: cam.torch }] }).then(() => { ok = true; hw = track.getSettings?.().zoom || 1; }, () => {});
+    }
+  }
+  cam.dz = Math.max(1, want / hw);
+  $('#cam-video').style.transform = `scale(${cam.dz})`;
   $('#btn-zoom').textContent = `${(+settings.zoom).toFixed(1).replace('.0', '')}×`;
-  $('#btn-zoom').hidden = cam.facing === 'user';
+  $('#btn-torch').classList.toggle('on', !!cam.light && ok && cam.torch);
 }
 
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 function setZoom(z) {
   settings.zoom = Math.round(Math.max(1, Math.min(4, z)) * 10) / 10;
   save();
-  applyZoom();
+  applyCamera();
 }
 
-// Light: the button is always there and starts off each time the camera opens.
-// Some phones only report torch support a moment after the stream starts, so
-// we simply try it on tap and say so if this browser/phone can't.
-function setupTorch() {
-  cam.torch = false;
-  $('#btn-torch').classList.remove('on');
-}
-
-async function setTorch(on) {
-  const track = cam.stream?.getVideoTracks()[0];
-  let ok = false;
-  if (track) {
-    try {
-      await track.applyConstraints({ advanced: [{ torch: on }] });
-      const st = track.getSettings?.() || {};
-      ok = st.torch === undefined ? !!track.getCapabilities?.().torch : st.torch === on;
-    } catch (e) { console.warn('torch', e); }
-  }
-  if (ok) cam.torch = on;
-  else if (on) { cam.note = 'NO LIGHT ON THIS PHONE'; cam.noteUntil = performance.now() + 1800; }
-  $('#btn-torch').classList.toggle('on', cam.torch);
+// Light: on each time the camera opens, the button switches it off and on.
+function toggleLight() {
+  if (!cam.stream) return;
+  if (!cam.light) { camNote('No light on this camera'); return; }
+  cam.torch = !cam.torch;
+  applyCamera();
 }
 
 function stopStream() {
+  camRun++;
   if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
   cam.stream = null;
 }
@@ -653,7 +726,7 @@ function screenFrame(v) {
 
 function captureFinger(v) {
   const hand = cam.hud?.smooth?.[0];
-  if (!hand) { cam.note = 'NO HAND FOUND'; cam.noteUntil = performance.now() + 1500; return; }
+  if (!hand) { camNote('No hand found'); return; }
   const { cv, dpr } = screenFrame(v);
   const url = cutFinger(cv, hand.pts.map((p) => [p[0] * dpr, p[1] * dpr]));
   if (!url) return;
@@ -671,17 +744,6 @@ function capture() {
   const palm = hand ? palmCenter(hand.pts) : null;
   const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   setTimeout(() => { closeCamera(); enterStage({ palm }); }, 180);
-}
-
-function loadFile(file) {
-  const img = new Image();
-  img.onload = () => {
-    drawCover(img, img.naturalWidth, img.naturalHeight);
-    URL.revokeObjectURL(img.src);
-    closeCamera();
-    enterStage({ palm: null });
-  };
-  img.src = URL.createObjectURL(file);
 }
 
 // ---------------------------------------------------------------------------
@@ -848,7 +910,7 @@ $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings'
 $('#btn-preview').addEventListener('click', preview);
 $('#btn-cam-back').addEventListener('click', () => { closeCamera(); keepAwake(false); showScreen('menu'); });
 $('#btn-shutter').addEventListener('click', capture);
-$('#btn-torch').addEventListener('click', () => setTorch(!cam.torch));
+$('#btn-torch').addEventListener('click', toggleLight);
 $('#btn-zoom').addEventListener('click', () => {
   const i = ZOOM_STEPS.findIndex((z) => z > settings.zoom + 0.05);
   setZoom(ZOOM_STEPS[i < 0 ? 0 : i]);
@@ -879,7 +941,6 @@ $('#btn-fs').addEventListener('click', () => {
 });
 ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, updateFsButton));
 updateFsButton();
-$('#file-input').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) loadFile(f); e.target.value = ''; });
 stageGestures();
 menuBackground();
 
@@ -894,8 +955,18 @@ document.addEventListener('visibilitychange', () => {
 
 window.addEventListener('resize', () => { cam.hud?.resize(); if ($('#camera').classList.contains('active')) drawGuide(); });
 
+// The app starts from its cached copy (fast, works offline) and looks for a new version
+// each time. If one arrives while the menu is just sitting there, switch to it right away;
+// in the middle of anything else it waits for the next start.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const sw = navigator.serviceWorker;
+  const hadOld = !!sw.controller;
+  let touched = false;
+  addEventListener('pointerdown', () => { touched = true; }, { once: true, capture: true });
+  sw.addEventListener('controllerchange', () => {
+    if (hadOld && !touched && $('#menu').classList.contains('active')) location.reload();
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
 }
 
 // Warm up the hand model in the background so the scan screen feels instant.

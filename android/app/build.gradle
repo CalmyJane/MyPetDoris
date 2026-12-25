@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// Signing key: lives outside the repo, never commit it. Without it no update can be
+// installed over an existing Doris (see "Android app" in the README).
+def keyFile = file(System.getenv('DORIS_KEY_PROPS') ?: "${System.getProperty('user.home')}/.android-keys/doris/key.properties")
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'com.calmyjane.doris'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.calmyjane.doris'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (key.storeFile) release {
+            storeFile new File(keyFile.parentFile, key.storeFile)
+            storePassword key.storePassword
+            keyAlias key.keyAlias
+            keyPassword key.keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (key.storeFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

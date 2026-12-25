@@ -13,13 +13,14 @@ faint gear icon at the bottom right.
 1. **Scan** – rear camera opens with a live hand-tracking skeleton (pure show).
    Line the spectator's palm up with the dashed **framing guide** and press the
    shutter. By default the guide is drawn from the spectator's side (*Orientation:
-   Spectator's view*): finger bases near the top of the screen, heel of the
-   hand near the bottom, palm a little wider than the screen (*Performer's view*
-   turns it round). Creature entry sides (Left / Top…) are then also as the spectator
+   Spectator's view*): fingers toward the bottom of the screen, wrist at the top,
+   palm a little wider than the screen (*Performer's view* turns it round). Creature entry sides (Left / Top…) are then also as the spectator
    sees the screen.
-   The rear camera is always used; the light button (bottom right) toggles the
-   torch and starts off each time. The guide also shows, in amber, where the
-   screen finger will end up. Turn it off under *Framing guide on camera*.
+   The rear camera is always used, and the light comes on by itself; the button at
+   the bottom right switches it off and on. (Only one of a phone's back lenses may
+   own the light, so the app looks for that one and remembers it.) The screen shows
+   no text, only a message if something goes wrong. The guide can be turned off
+   under *Framing guide on camera*.
 2. The photo now fills the screen with no UI. Place the phone on their palm.
 3. Run the **sequence** (Settings → Sequence). Default:
    1. **Cockroach**, started by a wave over the phone. It walks in, crosses the
@@ -103,17 +104,46 @@ use it on a phone, host the folder on any static HTTPS host and open it there.
 deploy pulls this (public) repo in at build time and uploads it with the site,
 including a folder `.htaccess` that allows the camera (the site blocks it
 elsewhere). New Doris versions go live on the website's next deploy: daily, on any
-website push, or via *Run workflow* in that repo's Actions tab. The GitHub Pages
+website push, or via *Run workflow* in that repo's Actions tab. **Raise `VERSION` in
+`sw.js` with every change**: phones start from their cached copy and only fetch the
+new files when that number changes (then on the next start, without any action). The GitHub Pages
 copy at https://calmyjane.github.io/MyPetDoris/ also keeps working.
 
-**Install it to the home screen** ("Add to Home Screen" / "Install app") – it then
-launches full screen without browser chrome, which matters for the trick
-(especially on iPhone, where Safari can't go full screen otherwise).
+## Android app
+
+There is one app, the web app; the APK is only a thin shell around it (`android/`, a
+Trusted Web Activity). It opens https://calmyjane.com/mypetdoris/ in the phone's Chrome,
+full screen from the first moment and without any browser bar. So there is nothing to
+maintain twice: a change to the web app reaches the APK by itself. A new APK is only
+needed when the shell changes (name, icon, address, splash screen).
+
+Install: download `Doris.apk` from the
+[latest release](https://github.com/CalmyJane/MyPetDoris/releases/latest) on the phone,
+open it and allow the installation. Needs Chrome on the phone.
+
+Build (JDK 17+ and the Android SDK, both come with Android Studio):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+cd android; .\gradlew assembleRelease
+```
+
+Result: `android/app/build/outputs/apk/release/app-release.apk`. Raise `versionCode` in
+`android/app/build.gradle` for every APK you hand out.
+
+- **Signing key:** `~/.android-keys/doris/` (`doris.jks` and `key.properties`), not in
+  the repo. Back it up: without it an installed Doris can't be updated.
+- **Link to the website:** `public/.well-known/assetlinks.json` in the website repo
+  holds the key's fingerprint. If it is missing or wrong, Chrome shows an address bar.
+
+On an iPhone (or without the APK) use "Add to Home Screen": it then also starts full
+screen without browser bars.
 
 Notes:
 - Android shows a "swipe to exit full screen" hint at the bottom for a few seconds
   after going full screen; the camera buttons sit higher so it doesn't cover them.
-  Installed to the home screen, the app starts full screen and the hint never shows.
+  As an APK or from the home screen, the app starts full screen and the hint never shows.
 - Wave detection uses the front camera; some phones show a camera-in-use dot.
   Switch to Tap or Timer mode if you'd rather avoid that.
 - Vibration footsteps work on Android only (iOS doesn't expose vibration to web apps).
