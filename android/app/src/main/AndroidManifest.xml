@@ -7,6 +7,7 @@
         android:label="Doris"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:theme="@style/Launch">
 
         <!-- the website it belongs to; the other half is /.well-known/assetlinks.json there -->
@@ -28,6 +29,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- required by the library: "Manage space" in the app info opens Chrome's data for the site -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/url" />
         </activity>
 
         <!-- hands the splash image to Chrome -->
