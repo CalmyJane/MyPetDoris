@@ -1,8 +1,8 @@
 {
-  "name": "Doris",
-  "short_name": "Doris",
+  "name": "My Pet Doris",
+  "short_name": "My Pet Doris",
   "id": "/mypetdoris/",
-  "description": "Palm scanner",
+  "description": "My Pet Doris by Calmy Jane",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

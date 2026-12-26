@@ -1,11 +1,11 @@
-# Doris
+# My Pet Doris
 
 A magic-prank app: photograph a spectator's
 palm, lay the phone on their hand, wave — and a cockroach (or spider, or earthworm)
 scuttles across their palm on screen. Wave again and it doesn't come back... because
 it's now a plastic one sitting on the back of their hand.
 
-The main menu just looks like a "palm scanner". Creature settings sit behind the
+The main menu shows only the name and a Scan button. Creature settings sit behind the
 faint gear icon at the bottom right.
 
 ## The routine
@@ -40,7 +40,7 @@ Add, remove and reorder steps; *Reset to default* restores the two above.
 |---|---|
 | Wave over the phone | Starts a *Wave* step (arms after the phone has lain still ~1 s) |
 | 1 / 2 / 3 quick taps | Starts a *Tap* / *2× tap* / *3× tap* step (2 taps also back up a wave) |
-| 5 quick taps, or long-press (~1 s) | Exit to the menu |
+| 5 quick taps, or long-press (~1 s) | Back to the main menu (5 taps also work on the camera screen) |
 | Tap while the creature is visible | Finger scratches its back (*Finger scratches creature: On tap*) |
 
 **Finger step:** a few pixels of fingertip peek in at the right screen edge (lower
@@ -112,14 +112,15 @@ copy at https://calmyjane.github.io/MyPetDoris/ also keeps working.
 ## Android app
 
 There is one app, the web app; the APK is only a thin shell around it (`android/`, a
-Trusted Web Activity). It opens https://calmyjane.com/mypetdoris/ in the phone's Chrome,
+Trusted Web Activity). It opens https://calmyjane.com/mypetdoris/ in the phone's browser,
 full screen from the first moment and without any browser bar. So there is nothing to
 maintain twice: a change to the web app reaches the APK by itself. A new APK is only
 needed when the shell changes (name, icon, address, splash screen).
 
-Install: download `Doris.apk` from the
+Install: download `MyPetDoris.apk` from the
 [latest release](https://github.com/CalmyJane/MyPetDoris/releases/latest) on the phone,
-open it and allow the installation. Needs Chrome on the phone.
+open it and allow the installation. Runs in the phone's default browser if that supports it
+(Chrome and Brave do).
 
 Build (JDK 17+ and the Android SDK, both come with Android Studio):
 

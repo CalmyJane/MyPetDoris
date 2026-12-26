@@ -41,19 +41,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 #menu-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .brand {
-  position: absolute; left: 0; right: 0; top: calc(7vh + var(--safe-t));
+  position: absolute; left: 0; right: 0; top: calc(13vh + var(--safe-t));
   text-align: center;
 }
-.cj-logo { display: block; width: min(30vw, 15vh); height: auto; margin: 0 auto; stroke: none; }
-.cj-name { margin-top: 12px; font: 700 20px/1 'Space Mono', ui-monospace, monospace; letter-spacing: -0.5px; }
 .wordmark {
-  margin: 3.4vh 0 0; font: italic 700 clamp(44px, 9vh, 76px)/1 'Space Grotesk', sans-serif; text-transform: uppercase;
+  margin: 0; font: italic 700 min(21vw, 13vh)/0.98 'Space Grotesk', sans-serif; text-transform: uppercase;
   color: #000; -webkit-text-stroke: 3px #fff; paint-order: stroke fill;
 }
-.tag {
-  margin-top: 8px; font: 700 12px/1 'Space Mono', ui-monospace, monospace; letter-spacing: 0.2em; padding-left: 0.2em;
-  text-transform: uppercase; color: #fff;
-}
+.wordmark span { display: block; }
+.by { margin-top: 2.6vh; font: 700 18px/1 'Space Mono', ui-monospace, monospace; letter-spacing: -0.4px; color: #fff; }
 
 .scan-btn {
   position: absolute; left: 50%; top: 68%;

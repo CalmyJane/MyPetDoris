@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Doris for Android: a thin shell (Trusted Web Activity) that shows
+<!-- My Pet Doris for Android: a thin shell (Trusted Web Activity) that shows
      https://calmyjane.com/mypetdoris/ full screen in the phone's Chrome, without any browser
      bar. All of the app itself is the web app, so it updates with the website. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Doris"
+        android:label="My Pet Doris"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"

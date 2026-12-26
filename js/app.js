@@ -53,7 +53,7 @@ const save = () => { try { localStorage.setItem('doris.settings', JSON.stringify
 const pct = (v) => `${Math.round(v * 100)}%`;
 const SCHEMA = [
   { key: 'steps', label: 'Sequence', type: 'steps',
-    note: () => 'Each step waits for its start signal, then plays. After the last step nothing more happens. Wave also accepts a double-tap as backup. Tap the photo 5× quickly to get back to the menu.' },
+    note: () => 'Each step waits for its start signal, then plays. After the last step nothing more happens. Wave also accepts a double-tap as backup. Tap the photo or the camera picture 5× quickly to get back to the main menu.' },
   { key: 'sensitivity', label: 'Wave sensitivity', type: 'range', min: 0, max: 1, step: 0.05, fmt: pct, show: (s) => hasStep(s, (st) => st.on === 'wave') },
   { key: 'delay', label: 'Delay after wave / tap', type: 'range', min: 0, max: 2, step: 0.1, fmt: (v) => `${(+v).toFixed(1)} s` },
   { key: 'view', label: 'Orientation', type: 'seg', options: [['spectator', "Spectator's view"], ['performer', "Performer's view"]],
@@ -579,11 +579,16 @@ async function startStream() {
   if (!stream) stream = await openLens(back);
   if (!keep(stream)) return;
   v.srcObject = stream;
-  await v.play().catch(() => {});
+  const playing = v.play().catch(() => {});
 
-  cam.light = false;
-  await applyCamera(); // zoom right away, the light follows as soon as it is known
-  let light = await hasLight(stream.getVideoTracks()[0]);
+  // A lens that is known to have the light switches it on before the first picture.
+  // Otherwise zoom right away, the light follows as soon as it is known.
+  cam.light = !!stream.getVideoTracks()[0].getCapabilities?.().torch;
+  const early = cam.light;
+  await applyCamera();
+  await playing;
+  if (run !== camRun) return;
+  let light = early || await hasLight(stream.getVideoTracks()[0]);
   if (run !== camRun) return;
   if (!light && !cam.noLight) {
     const first = stream.getVideoTracks()[0].getSettings?.().deviceId;
@@ -612,7 +617,7 @@ async function startStream() {
   }
   if (light) writeLens(cam.stream.getVideoTracks()[0].getSettings?.().deviceId);
   cam.light = light;
-  await applyCamera();
+  if (!early) await applyCamera();
 }
 
 // Zoom and light go to the camera together: a new set of constraints replaces the old one,
@@ -840,15 +845,46 @@ function exitStage(toSettings = false) {
   if (toSettings) openSettings();
 }
 
-// Stage gestures: 5 quick taps or a long-press = exit; 1/2/3 quick taps are step
-// signals (2 taps also back up a wave).
+function leaveCamera() {
+  closeCamera();
+  keepAwake(false);
+  showScreen('menu');
+}
+
+// 5 quick taps anywhere on the camera or photo screen: back to the main menu.
+// Counted when the finger comes down, so it doesn't matter if a tap slides a bit.
+function fiveTaps() {
+  let taps = 0, last = 0, deafUntil = 0;
+  document.addEventListener('pointerdown', (e) => {
+    const now = performance.now();
+    if (now < deafUntil) { deafUntil = now + 500; return; } // still tapping: a sixth or seventh tap
+    const camera = $('#camera').classList.contains('active');
+    if (!camera && !stage.active) { taps = 0; return; }
+    if (camera && e.target.closest('button')) { taps = 0; return; }
+    taps = e.timeStamp - last < 500 ? taps + 1 : 1;
+    last = e.timeStamp;
+    if (taps < 5) return;
+    taps = 0;
+    deafUntil = now + 700;
+    e.stopImmediatePropagation();
+    if (camera) leaveCamera(); else exitStage();
+  }, true);
+  // The click of the last tap arrives when the menu is already showing, and would press
+  // whatever is under the finger there (usually Scan, which opened the camera again).
+  document.addEventListener('click', (e) => {
+    if (performance.now() < deafUntil) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+}
+
+// Stage gestures: a long-press = exit (5 quick taps: see fiveTaps); 1/2/3 quick taps
+// are step signals (2 taps also back up a wave).
 function stageGestures() {
   const el = $('#stage');
   let pressT = 0, downAt = 0, lastTap = 0, taps = 0, moved = false, sx = 0, sy = 0;
   el.addEventListener('pointerdown', (e) => {
     downAt = performance.now(); moved = false; sx = e.clientX; sy = e.clientY;
     clearTimeout(pressT);
-    pressT = setTimeout(() => { pressT = 0; exitStage(stage.preview); }, 900);
+    pressT = setTimeout(() => { pressT = 0; if (stage.active) exitStage(stage.preview); }, 900);
   });
   el.addEventListener('pointermove', (e) => {
     if (Math.hypot(e.clientX - sx, e.clientY - sy) > 20) { moved = true; clearTimeout(pressT); }
@@ -860,7 +896,6 @@ function stageGestures() {
     const now = performance.now();
     taps = now - lastTap < 400 ? taps + 1 : 1;
     lastTap = now;
-    if (taps >= 5) { taps = 0; exitStage(stage.preview); return; }
     if (settings.fingerScratch === 'tap' && show?.scratch()) return;
     if (show?.scratching) return;
     if (taps <= 3) trigger('tap' + taps);
@@ -908,7 +943,7 @@ $('#btn-settings').addEventListener('click', openSettings);
 $('#btn-settings-close').addEventListener('click', closeSettings);
 $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') closeSettings(); });
 $('#btn-preview').addEventListener('click', preview);
-$('#btn-cam-back').addEventListener('click', () => { closeCamera(); keepAwake(false); showScreen('menu'); });
+$('#btn-cam-back').addEventListener('click', leaveCamera);
 $('#btn-shutter').addEventListener('click', capture);
 $('#btn-torch').addEventListener('click', toggleLight);
 $('#btn-zoom').addEventListener('click', () => {
@@ -941,6 +976,7 @@ $('#btn-fs').addEventListener('click', () => {
 });
 ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, updateFsButton));
 updateFsButton();
+fiveTaps();
 stageGestures();
 menuBackground();
 
