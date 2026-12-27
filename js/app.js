@@ -53,7 +53,7 @@ const save = () => { try { localStorage.setItem('doris.settings', JSON.stringify
 const pct = (v) => `${Math.round(v * 100)}%`;
 const SCHEMA = [
   { key: 'steps', label: 'Sequence', type: 'steps',
-    note: () => 'Each step waits for its start signal, then plays. After the last step nothing more happens. Wave also accepts a double-tap as backup. Tap the photo or the camera picture 5× quickly to get back to the main menu.' },
+    note: () => 'Each step waits for its start signal, then plays. After the last step nothing more happens. If the front camera is not available, a double-tap stands in for the wave. Only 5 quick taps on the photo lead back to the main menu; other touches do nothing.' },
   { key: 'sensitivity', label: 'Wave sensitivity', type: 'range', min: 0, max: 1, step: 0.05, fmt: pct, show: (s) => hasStep(s, (st) => st.on === 'wave') },
   { key: 'delay', label: 'Delay after wave / tap', type: 'range', min: 0, max: 2, step: 0.1, fmt: (v) => `${(+v).toFixed(1)} s` },
   { key: 'view', label: 'Orientation', type: 'seg', options: [['spectator', "Spectator's view"], ['performer', "Performer's view"]],
@@ -291,6 +291,7 @@ function fingerThumb(cv) {
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  if (id === 'menu') unlockBack(); else lockBack();
 }
 
 // Already chrome-free when launched from the home screen (manifest display: fullscreen /
@@ -788,8 +789,9 @@ async function armStep() {
     wave.stop();
   } else if (st.on === 'wave') {
     const token = stage.token;
+    stage.noWave = false;
     try { await wave.start(settings.sensitivity); }
-    catch (e) { console.warn('front camera unavailable, double-tap to trigger', e); }
+    catch (e) { stage.noWave = true; console.warn('front camera unavailable, double-tap to trigger', e); }
     if (token !== stage.token || !stage.active || stage.busy) wave.stop();
   } else wave.stop();
 }
@@ -799,7 +801,7 @@ function trigger(kind) {
   if (!stage.active || stage.busy || stage.preview) return;
   const st = settings.steps[stage.idx];
   if (!st) return;
-  const ok = st.on === 'wave' ? kind === 'wave' || kind === 'tap2'
+  const ok = st.on === 'wave' ? kind === 'wave' || (stage.noWave && kind === 'tap2')
     : st.on === 'tap' ? kind === 'tap1'
     : st.on === 'tap2' ? kind === 'tap2'
     : st.on === 'tap3' ? kind === 'tap3' : false;
@@ -851,24 +853,36 @@ function leaveCamera() {
   showScreen('menu');
 }
 
-// 5 quick taps anywhere on the camera or photo screen: back to the main menu.
-// Counted when the finger comes down, so it doesn't matter if a tap slides a bit.
+// 5 quick taps on the camera or photo screen: back to the main menu, and on the photo
+// screen the only way out. A tap is one finger, down and up again quickly, near the tap
+// before it. Anything else (a resting palm, a swipe, several fingers) starts the count again,
+// so people touching the screen while the phone is moved don't end the trick.
+const TAP_MS = 350, TAP_GAP = 500, TAP_MOVE = 30, TAP_AREA = 120;
 function fiveTaps() {
-  let taps = 0, last = 0, deafUntil = 0;
+  let taps = 0, last = 0, first = null, down = null, deafUntil = 0;
+  const reset = () => { taps = 0; down = null; };
   document.addEventListener('pointerdown', (e) => {
     const now = performance.now();
-    if (now < deafUntil) { deafUntil = now + 500; return; } // still tapping: a sixth or seventh tap
+    if (now < deafUntil) { deafUntil = now + 500; reset(); return; } // still tapping: a sixth or seventh tap
     const camera = $('#camera').classList.contains('active');
-    if (!camera && !stage.active) { taps = 0; return; }
-    if (camera && e.target.closest('button')) { taps = 0; return; }
-    taps = e.timeStamp - last < 500 ? taps + 1 : 1;
-    last = e.timeStamp;
-    if (taps < 5) return;
-    taps = 0;
-    deafUntil = now + 700;
-    e.stopImmediatePropagation();
-    if (camera) leaveCamera(); else exitStage();
+    if (!e.isPrimary || (!camera && !stage.active) || (camera && e.target.closest('button'))) { reset(); return; }
+    if (taps && (e.timeStamp - last > TAP_GAP || Math.hypot(e.clientX - first.x, e.clientY - first.y) > TAP_AREA)) taps = 0;
+    down = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    if (!taps) first = down;
   }, true);
+  document.addEventListener('pointerup', (e) => {
+    if (!down || !e.isPrimary) return;
+    const tap = e.timeStamp - down.t <= TAP_MS && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= TAP_MOVE;
+    down = null;
+    if (!tap) { taps = 0; return; }
+    last = e.timeStamp;
+    if (++taps < 5) return;
+    taps = 0;
+    deafUntil = performance.now() + 700;
+    e.stopImmediatePropagation();
+    if (stage.active) exitStage(); else leaveCamera();
+  }, true);
+  document.addEventListener('pointercancel', reset, true);
   // The click of the last tap arrives when the menu is already showing, and would press
   // whatever is under the finger there (usually Scan, which opened the camera again).
   document.addEventListener('click', (e) => {
@@ -876,32 +890,48 @@ function fiveTaps() {
   }, true);
 }
 
-// Stage gestures: a long-press = exit (5 quick taps: see fiveTaps); 1/2/3 quick taps
-// are step signals (2 taps also back up a wave).
+// Android's back button, or a swipe from the edge, would close the app in the middle of the
+// trick. While the camera or the photo is showing, spare history entries absorb it. They may
+// only be added right after a touch: if a page adds entries on its own, the browser skips all
+// of them. So used ones are replaced at the next touch, and there are plenty.
+const SPARE = 20;
+let backLocked = false;
+const spareAt = () => history.state?.spare || 0;
+const fillSpare = () => { for (let i = spareAt() + 1; i <= SPARE; i++) history.pushState({ spare: i }, ''); };
+function lockBack() {
+  if (backLocked) return;
+  backLocked = true;
+  fillSpare();
+}
+function unlockBack() {
+  if (!backLocked) return;
+  backLocked = false;
+  if (spareAt()) history.go(-spareAt());
+}
+document.addEventListener('click', () => { if (backLocked) fillSpare(); });
+if (spareAt()) history.go(-spareAt()); // the page was reloaded in the middle of a trick
+
+// Stage gestures: 1/2/3 quick taps are step signals (2 taps also stand in for a wave when
+// there is no front camera). 5 taps leave, see fiveTaps; no other touch does.
 function stageGestures() {
   const el = $('#stage');
-  let pressT = 0, downAt = 0, lastTap = 0, taps = 0, moved = false, sx = 0, sy = 0;
+  let down = null, lastTap = 0, taps = 0;
   el.addEventListener('pointerdown', (e) => {
-    downAt = performance.now(); moved = false; sx = e.clientX; sy = e.clientY;
-    clearTimeout(pressT);
-    pressT = setTimeout(() => { pressT = 0; if (stage.active) exitStage(stage.preview); }, 900);
+    if (e.isPrimary) down = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    else { down = null; taps = 0; }
   });
-  el.addEventListener('pointermove', (e) => {
-    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 20) { moved = true; clearTimeout(pressT); }
-  });
-  const up = () => {
-    if (!pressT) return; // long-press already handled
-    clearTimeout(pressT); pressT = 0;
-    if (moved || performance.now() - downAt > 400) return;
-    const now = performance.now();
-    taps = now - lastTap < 400 ? taps + 1 : 1;
-    lastTap = now;
+  el.addEventListener('pointerup', (e) => {
+    if (!down || !e.isPrimary) return;
+    const tap = e.timeStamp - down.t <= TAP_MS && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= TAP_MOVE;
+    down = null;
+    if (!tap) { taps = 0; return; }
+    taps = e.timeStamp - lastTap < 400 ? taps + 1 : 1;
+    lastTap = e.timeStamp;
     if (settings.fingerScratch === 'tap' && show?.scratch()) return;
     if (show?.scratching) return;
     if (taps <= 3) trigger('tap' + taps);
-  };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', () => { clearTimeout(pressT); pressT = 0; });
+  });
+  el.addEventListener('pointercancel', () => { down = null; taps = 0; });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 

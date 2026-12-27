@@ -39,8 +39,9 @@ Add, remove and reorder steps; *Reset to default* restores the two above.
 | Gesture | Action |
 |---|---|
 | Wave over the phone | Starts a *Wave* step (arms after the phone has lain still ~1 s) |
-| 1 / 2 / 3 quick taps | Starts a *Tap* / *2× tap* / *3× tap* step (2 taps also back up a wave) |
-| 5 quick taps, or long-press (~1 s) | Back to the main menu (5 taps also work on the camera screen) |
+| 1 / 2 / 3 quick taps | Starts a *Tap* / *2× tap* / *3× tap* step (2 taps also stand in for a wave if there is no front camera) |
+| 5 quick taps in one place | Back to the main menu (also on the camera screen) |
+| Any other touch: resting, swiping, several fingers, Android's back gesture | Nothing |
 | Tap while the creature is visible | Finger scratches its back (*Finger scratches creature: On tap*) |
 
 **Finger step:** a few pixels of fingertip peek in at the right screen edge (lower

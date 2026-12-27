@@ -2,7 +2,7 @@
 // and never a mix of old and new files. A new version is fetched in the background and the
 // page switches to it (see the end of js/app.js).
 // RAISE VERSION WITH EVERY CHANGE to the app, otherwise phones keep the old one.
-const VERSION = 'doris-v15';
+const VERSION = 'doris-v16';
 const CDN = 'doris-cdn-1'; // hand-tracking model and wasm (big, versioned URLs): survives app updates
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
